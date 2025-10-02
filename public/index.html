@@ -1,64 +1,290 @@
-<!DOCTYPE html>
-<html lang="en">
+// Cloudflare Worker (Module) - safe, consent-first "demo" hacking page
+// Paste this as your Worker script (module syntax)
+
+const HTML = `<!doctype html>
+<html lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Email Provider Checker</title>
-  <style>
-    body {
-      font-family: sans-serif;
-      background-color: #f3f4f6;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      height: 100vh;
-    }
-    input {
-      padding: 0.5rem;
-      width: 250px;
-      margin-bottom: 1rem;
-      border: 1px solid #ccc;
-      border-radius: 4px;
-    }
-    button {
-      padding: 0.5rem 1rem;
-      background-color: #2563eb;
-      color: white;
-      border: none;
-      border-radius: 4px;
-      cursor: pointer;
-    }
-    .result {
-      margin-top: 1rem;
-      font-weight: bold;
-    }
-  </style>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Has sido Hackeado — DEMO</title>
+<style>
+  :root{
+    --bg-red:#b90000;
+    --text-white:#ffffff;
+    --accent:#ffea00;
+  }
+  html,body{
+    height:100%;
+    margin:0;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    background-color: var(--bg-red);
+    color:var(--text-white);
+  }
+
+  /* repeating skull pattern via inline SVG data URI */
+  body::before{
+    content:"";
+    position:fixed;
+    inset:0;
+    z-index:0;
+    pointer-events:none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 24 24'%3E%3Cg fill='%23ffffff' opacity='0.06'%3E%3Cpath d='M12 2C9.79 2 8 3.79 8 6c0 .73.19 1.42.52 2.02C6.74 9.27 6 11.04 6 13v1a3 3 0 0 0 3 3v1a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-1a3 3 0 0 0 3-3v-1c0-1.96-.74-3.73-2.52-4.98.33-.6.52-1.29.52-2.02 0-2.21-1.79-4-4-4z'/%3E%3Ccircle cx='9' cy='10' r='1'/%3E%3Ccircle cx='15' cy='10' r='1'/%3E%3C/g%3E%3C/svg%3E");
+    background-repeat:repeat;
+    background-size: 64px 64px;
+    mix-blend-mode: screen;
+  }
+
+  .container{
+    position:relative;
+    z-index:1;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+    text-align:center;
+  }
+
+  h1{
+    font-size:clamp(36px, 8vw, 96px);
+    letter-spacing:2px;
+    margin:0 0 12px 0;
+    font-weight:800;
+    text-transform:uppercase;
+    color:var(--text-white);
+    text-shadow: 0 6px 18px rgba(0,0,0,0.6);
+  }
+
+  .subtitle{
+    font-size:clamp(14px, 2.5vw, 20px);
+    margin:0 0 24px 0;
+    opacity:0.95;
+  }
+
+  .disclaimer{
+    background: rgba(0,0,0,0.25);
+    border: 1px solid rgba(255,255,255,0.08);
+    padding:12px 16px;
+    border-radius:10px;
+    max-width:800px;
+    margin-bottom:20px;
+    font-size:14px;
+  }
+
+  .controls{
+    display:flex;
+    gap:12px;
+    flex-wrap:wrap;
+    justify-content:center;
+    align-items:center;
+    margin-top:8px;
+  }
+
+  button{
+    appearance:none;
+    border:0;
+    padding:10px 14px;
+    border-radius:10px;
+    font-weight:600;
+    cursor:pointer;
+    background:var(--text-white);
+    color:var(--bg-red);
+    min-width:140px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.3);
+  }
+
+  button.secondary{
+    background:transparent;
+    color:var(--text-white);
+    border:1px solid rgba(255,255,255,0.12);
+    min-width:120px;
+  }
+
+  .note{
+    margin-top:16px;
+    font-size:13px;
+    opacity:0.9;
+  }
+
+  footer{
+    position:fixed;
+    bottom:12px;
+    left:12px;
+    right:12px;
+    color:rgba(255,255,255,0.85);
+    font-size:12px;
+    text-align:center;
+    z-index:1;
+  }
+
+  /* big blinking skull element (optional) */
+  .big-skull{
+    position:absolute;
+    top:10%;
+    right:6%;
+    width:120px;
+    height:120px;
+    opacity:0.06;
+    transform:rotate(-20deg);
+    z-index:0;
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    .big-skull, button{ transition:none; }
+  }
+</style>
 </head>
 <body>
-  <h1>Email Provider Checker</h1>
-  <input type="text" id="domainInput" placeholder="Enter domain (e.g. domain.com)" />
-  <button onclick="checkProvider()">Check Provider</button>
-  <div class="result" id="result"></div>
+  <div class="container" role="main">
+    <svg class="big-skull" viewBox="0 0 24 24" aria-hidden="true">
+      <g fill="white"><path d="M12 2C9.79 2 8 3.79 8 6c0 .73.19 1.42.52 2.02C6.74 9.27 6 11.04 6 13v1a3 3 0 0 0 3 3v1a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-1a3 3 0 0 0 3-3v-1c0-1.96-.74-3.73-2.52-4.98.33-.6.52-1.29.52-2.02 0-2.21-1.79-4-4-4z"/></g>
+    </svg>
 
-  <script>
-    async function checkProvider() {
-      const domain = document.getElementById("domainInput").value.trim();
-      const resultEl = document.getElementById("result");
+    <h1>Has sido Hackeado</h1>
+    <p class="subtitle"> <strong>DEMO / SIMULACIÓN</strong> — Página de broma para usuarios que dieron su consentimiento.</p>
 
-      resultEl.textContent = "Checking...";
-      try {
-        const res = await fetch(`/check?domain=${domain}`);
-        const data = await res.json();
-        if (data.provider) {
-          resultEl.textContent = `Provider: ${data.provider}`;
-        } else {
-          resultEl.textContent = "Error: " + (data.error || "Unknown error");
+    <div class="disclaimer" role="status" aria-live="polite">
+      <strong>AVISO:</strong> Esta página es una <em>demostración</em>. No está destinada a alarmar, engañar ni perjudicar a nadie. 
+      No la publiques contra la voluntad de terceras personas. Haz clic en <em>Iniciar sonido</em> solo si consientes escuchar el audio.
+    </div>
+
+    <div class="controls" aria-hidden="false">
+      <button id="startBtn">Iniciar sonido (demo)</button>
+      <button id="stopBtn" class="secondary" disabled>Detener sonido</button>
+      <button id="toggleFlash" class="secondary">Alternar parpadeo</button>
+    </div>
+
+    <p class="note">Para uso responsable: use solo en pruebas con participación consciente. El sonido no se reproduce automáticamente.</p>
+  </div>
+
+  <footer>Deploy solo con consentimiento — demo para entornos controlados.</footer>
+
+<script>
+  // Consent-first beeping demo using Web Audio API; no autoplay.
+  (function(){
+    let audioCtx = null;
+    let beeperInterval = null;
+    let isPlaying = false;
+    let flashing = false;
+    const startBtn = document.getElementById('startBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const toggleFlash = document.getElementById('toggleFlash');
+
+    function startBeeps(){
+      if(isPlaying) return;
+      // Create audio context on user gesture
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+      const scheduleBeep = () => {
+        const now = audioCtx.currentTime;
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'square';
+        o.frequency.value = 880; // base beep frequency
+        g.gain.value = 0.0001;
+        o.connect(g);
+        g.connect(audioCtx.destination);
+
+        // quick attack-decay for a sharp beep
+        g.gain.exponentialRampToValueAtTime(0.15, now + 0.001);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+
+        o.start(now);
+        o.stop(now + 0.13);
+      };
+
+      // Pattern: short beeps at irregular intervals to be "annoying"
+      beeperInterval = setInterval(() => {
+        // sometimes double-beep
+        scheduleBeep();
+        if (Math.random() > 0.6) {
+          setTimeout(scheduleBeep, 160);
         }
-      } catch (err) {
-        resultEl.textContent = "Request failed. Please try again.";
+      }, 540 + Math.random()*300);
+
+      isPlaying = true;
+      startBtn.disabled = true;
+      stopBtn.disabled = false;
+      startBtn.textContent = 'Sonido en ejecución';
+    }
+
+    function stopBeeps(){
+      if(!isPlaying) return;
+      clearInterval(beeperInterval);
+      beeperInterval = null;
+      if (audioCtx && audioCtx.state !== 'closed') {
+        // close to free resources
+        audioCtx.close();
+      }
+      audioCtx = null;
+      isPlaying = false;
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+      startBtn.textContent = 'Iniciar sonido (demo)';
+    }
+
+    function togglePageFlash(){
+      flashing = !flashing;
+      if(flashing){
+        // simple CSS animation via interval
+        document.body.style.transition = 'background-color 0.08s';
+        flashLoop = setInterval(()=>{
+          document.body.style.backgroundColor = (document.body.style.backgroundColor === 'white') ? 'var(--bg-red)' : 'white';
+          document.body.style.color = (document.body.style.color === 'var(--text-white)') ? '#000' : 'var(--text-white)';
+        }, 220);
+        toggleFlash.textContent = 'Parpadeo: ON (clic para apagar)';
+        window._flashLoop = flashLoop;
+      } else {
+        if(window._flashLoop) {
+          clearInterval(window._flashLoop);
+          window._flashLoop = null;
+        }
+        document.body.style.backgroundColor = 'var(--bg-red)';
+        document.body.style.color = 'var(--text-white)';
+        toggleFlash.textContent = 'Alternar parpadeo';
       }
     }
-  </script>
+
+    startBtn.addEventListener('click', (e)=>{
+      // ensure a user gesture; we already are in click handler
+      startBeeps();
+    });
+
+    stopBtn.addEventListener('click', (e)=>{
+      stopBeeps();
+    });
+
+    toggleFlash.addEventListener('click', (e)=>{
+      togglePageFlash();
+    });
+
+    // Clean up on unload
+    window.addEventListener('beforeunload', ()=>{
+      stopBeeps();
+      if(window._flashLoop) clearInterval(window._flashLoop);
+    });
+
+    // Respect reduced motion preference by disabling flash toggling when prefers-reduced-motion
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if(mq.matches){
+      toggleFlash.disabled = true;
+      toggleFlash.title = 'Animación deshabilitada por preferencia de movimiento reducido';
+    }
+  })();
+</script>
 </body>
 </html>
+`;
+
+export default {
+  async fetch(request) {
+    return new Response(HTML, {
+      headers: {
+        "content-type": "text/html;charset=UTF-8",
+      },
+    });
+  },
+};
